@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>PlanX: split group expenses</title>
+<meta name="description" content="Split trip and group expenses with friends. Free, in your browser and as an Android app.">
+
+<!-- For chat apps. There is no canonical address and no og:url on purpose. The group code can't be in them, and programs take
+     them for the real address: Safari on an iPhone, for example, shares the canonical one. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PlanX">
+<meta property="og:title" content="Join your group on PlanX">
+<meta property="og:description" content="Split trip and group expenses with friends. Free, in your browser and as an Android app.">
+<meta property="og:image" content="https://planx-app.github.io/join/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The PlanX logo, an X made of a white stroke and a split yellow stroke">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Join your group on PlanX">
+<meta name="twitter:description" content="Split trip and group expenses with friends. Free, in your browser and as an Android app.">
+<meta name="twitter:image" content="https://planx-app.github.io/join/og.png">
+
+<meta name="apple-mobile-web-app-title" content="PlanX">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#221e63" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12103a" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-width='13' stroke-linecap='round'%3E%3Crect width='100' height='100' rx='30' fill='%235b57f2'/%3E%3Cpath d='M30 30 70 70' stroke='%23fff'/%3E%3Cpath d='M70 30 56 44M44 56 30 70' stroke='%23ffd166'/%3E%3C/svg%3E">
+
+<style>
+  /* Colours are the app's tokens (app/lib/core/theme/tokens.dart). */
+  :root {
+    --bg: #f5f6fb; --text: #0e1330; --muted: #5c6484; --line: #d9dcea;
+    --accent: #5b57f2; --panel: #ecebff;
+    --hero-top: #221e63; --hero-bottom: #5b57f2; --hero-text: #fff; --hero-soft: #f3f2ff;
+    --yellow: #ffd166; --white: #fff; --ink: #1c1a4a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #090b16; --text: #f2f3fa; --muted: #a3a9c7; --line: #252a4a;
+      --accent: #a5a3ff; --panel: #1a1e38;
+      --hero-top: #12103a; --hero-bottom: #3f3bc4; --white: #e6e5fb;
+    }
+  }
+
+  * { box-sizing: border-box }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1, h2, h3, p, ol, ul { margin: 0 }
+  p, li { text-wrap: pretty }
+  a { color: inherit }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  .hero :focus-visible { outline-color: #fff }
+
+  /* What shows depends on the link and the device; the script in <head> sets both on <html>. PlanX runs in the browser
+     everywhere. On Android there is the app as well, so there people choose. "got" = the app's download was tapped. With
+     JavaScript off nothing is set, which leaves the general page. */
+  html:not([data-link="invite"]) .if-invite,
+  html[data-link="invite"] .if-no-invite,
+  html:not([data-link="broken"]) .if-broken,
+  html:not([data-device]) .if-js,
+  html[data-device] .no-js,
+  html:not([data-device="ios"]) .if-ios,
+  html[data-pad] .if-iphone,
+  html:not([data-pad]) .if-ipad,
+  html:not([data-device="computer"]) .if-computer,
+  html:not([data-device="android"]) .if-android,
+  html[data-device="android"] .not-android,
+  html[data-device="ios"] .app-help,
+  html[data-device="computer"] .app-help,
+  html:not([data-missing]) .if-missing,
+  html:not([data-inapp]) .if-inapp,
+  html[data-inapp] .not-inapp,
+  html[data-missing] .lede, html[data-link="broken"] .lede, /* the message has its place, so that the button stays in sight */
+  html:not([data-got]) .if-got,
+  html[data-got] .not-got,
+  html[data-got="no"] .if-copied,
+  html:not([data-got="no"]) .if-not-copied,
+  html:not([data-going="yes"]) .if-going,
+  html[data-going="yes"] .hero .wrap > :not(.name):not(.if-going),
+  html[data-going="yes"] main { display: none !important }
+  html[data-going="yes"] .hero { min-height: 100vh }
+  html[data-going] .mark path { animation: none !important }
+
+  .wrap { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 24px }
+
+  .hero {
+    position: relative; overflow: hidden; color: var(--hero-text);
+    background: var(--hero-top) linear-gradient(150deg, var(--hero-top) 15%, var(--hero-bottom));
+  }
+  .hero .wrap { padding-top: 22px; padding-bottom: 36px }
+  .name { font-size: 23px; font-weight: 800; letter-spacing: -.02em }
+
+  /* The app's logo at page size: a whole stroke, and one that is split between two people. */
+  .mark {
+    position: absolute; top: -44px; right: -54px; width: 252px; height: 252px;
+    fill: none; stroke-width: 13; stroke-linecap: round;
+  }
+  .mark .whole { stroke: #fff }
+  .mark .half { stroke: var(--yellow) }
+
+  .hero h1 {
+    margin-top: 172px; max-width: 11.5em;
+    font-size: clamp(33px, 10.2vw, 42px); line-height: 1.07; font-weight: 800; letter-spacing: -.032em;
+    text-wrap: balance;
+  }
+  .lede { margin-top: 14px; max-width: 33em; color: var(--hero-soft); text-wrap: balance }
+  .notice {
+    margin-top: 20px; padding: 2px 0 2px 16px; max-width: 32em;
+    border-left: 4px solid var(--yellow); font-weight: 600;
+  }
+
+  .actions { display: grid; gap: 12px; margin-top: 26px; max-width: 420px }
+  .btn {
+    display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 12px 20px;
+    border: 2px solid transparent; border-radius: 16px;
+    font: inherit; font-size: 18px; line-height: 1.25; font-weight: 700; text-align: center; text-decoration: none;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .btn:active { transform: translateY(1px) }
+  .first { background: var(--yellow); color: var(--ink) }
+  .second { background: none; border-color: rgba(255, 255, 255, .6); color: #fff }
+
+  /* Two choices of the same weight, in the colours of the logo's two strokes. */
+  .choices { display: grid; grid-auto-rows: 1fr; gap: 12px; margin-top: 24px; max-width: 420px }
+  .choice, .next { border: 2px solid transparent; border-radius: 18px; color: var(--ink) } /* high-contrast mode shows the border */
+  .choice { display: flex; align-items: center; min-height: 80px; padding: 11px 14px; text-decoration: none; touch-action: manipulation }
+  .choice:active { transform: translateY(1px) }
+  .app, .next { background: var(--yellow) }
+  .web { background: var(--white) }
+  .choice b { display: block; font-size: 19px; line-height: 1.25; font-weight: 800; letter-spacing: -.015em }
+  .choice b + span { display: block; margin-top: 3px; font-size: 15px; line-height: 1.35; text-wrap: balance }
+  .sign { flex: none; width: 28px; height: 28px; margin-right: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+
+  /* The download has begun: its card tells how it goes on. */
+  .next { padding: 13px 16px 14px; scroll-margin: 14px }
+  .next h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.015em }
+  .next h2:focus { outline: none }
+  .next ol { margin-top: 8px; padding-left: 1.35em; display: grid; gap: 5px; font-size: 16px; line-height: 1.4 }
+  .next li::marker { font-weight: 800 }
+  .next p { margin-top: 8px; font-size: 15px; line-height: 1.4 }
+  .lines span { display: block }
+  html[data-got] .choices { grid-auto-rows: auto; grid-template-columns: none }
+
+  [data-device="android"] .actions { margin-top: 0 } /* often there is nothing in it */
+  .quiet { justify-self: start; margin-top: 14px; padding: 12px 0; font-size: 15px; color: var(--hero-soft); text-decoration: none }
+  .quiet b { color: #fff; font-size: 17px; text-decoration: underline }
+  .small { font-size: 15px; color: var(--hero-soft) }
+  .also { display: grid; gap: 14px; margin-top: 10px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .3) }
+  [data-device="android"] .also { margin-top: 16px }
+  .also .btn { min-height: 50px; padding: 8px 20px; font-size: 17px }
+
+  main.wrap { padding-top: 40px; padding-bottom: 56px; display: grid; gap: 44px }
+  .column { display: grid; gap: 44px }
+  h2 { font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em }
+  h3 { font-size: 18px; line-height: 1.35; font-weight: 700 }
+  .muted { color: var(--muted) }
+
+  .steps { margin-top: 22px; padding: 0; list-style: none; counter-reset: step }
+  .steps > li { position: relative; padding: 0 0 24px 46px; counter-increment: step }
+  .steps > li:last-child { padding-bottom: 0 }
+  .steps > li::before {
+    content: counter(step); position: absolute; left: 0; top: -7px;
+    color: var(--accent); font-size: 32px; line-height: 1.2; font-weight: 800; letter-spacing: -.04em;
+  }
+  .steps p { margin-top: 3px; color: var(--muted) }
+  .optional { font-weight: 400; color: var(--muted) }
+  .how { margin: 10px 0 10px; padding: 0; list-style: none; display: grid; gap: 7px; color: var(--muted) }
+  .how li { position: relative; padding-left: 18px }
+  .how li::before { content: ""; position: absolute; left: 1px; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent) }
+  .how b { color: var(--text) }
+  .icon { width: 1.15em; height: 1.15em; vertical-align: -.17em; fill: none; stroke: var(--accent); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round }
+
+  h2 + .muted { margin-top: 12px }
+  details { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line) }
+  summary { min-height: 28px; font-weight: 700; cursor: pointer }
+  details p { margin-top: 10px; color: var(--muted) }
+
+  .facts { margin-top: 18px; padding: 0; list-style: none; display: grid; gap: 16px }
+  .facts p { margin-top: 3px; color: var(--muted) }
+
+  .code-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    margin-top: 16px; padding: 18px; border-radius: 20px; background: var(--panel) }
+  .code { font-size: clamp(22px, 6.7vw, 26px); line-height: 1.2; font-weight: 800; letter-spacing: .08em; overflow-wrap: anywhere;
+    -webkit-user-select: all; user-select: all }
+  .copy { min-height: 48px; padding: 8px 16px; border: 2px solid var(--accent); border-radius: 12px; background: var(--bg);
+    color: var(--accent); font-size: 16px }
+  .code-help { margin-top: 12px }
+  main .said { margin-top: 12px; color: var(--muted) }
+  /* The button already says "Copied"; this copy of the message is for screen readers. */
+  .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  .copying { position: fixed; top: 0; font-size: 17px } /* on screen and not small: no phone scrolls or zooms to it */
+
+  /* What people tap has to be in sight without scrolling, also on the smallest phones and on one held sideways. */
+  @media (max-width: 340px) {
+    .mark { width: 180px; height: 180px; top: -40px; right: -40px }
+    .hero h1 { margin-top: 108px }
+  }
+  @media (min-width: 600px) { .hero h1 { margin-top: 64px; max-width: min(11.5em, calc(100vw - 230px)) } } /* large text keeps off the logo */
+
+  /* Android's two choices need more room than one button. The headline stays on two lines when the phone shows text 30 % larger. */
+  @media (max-width: 599px) {
+    [data-device="android"] .hero h1 { font-size: clamp(28px, calc(9.2vw - 4.5px), 38px) }
+  }
+  @media (max-width: 380px) {
+    .choice { padding: 11px 12px }
+    .choice b { font-size: 18px }
+    .sign { width: 26px; height: 26px; margin-right: 11px }
+  }
+  @media (max-width: 299px) { .sign { display: none } }
+  @media (max-width: 599px) and (max-height: 699px) {
+    [data-device="android"] .mark { width: 176px; height: 176px; top: -38px; right: -40px }
+    [data-device="android"] .hero h1 { margin-top: 86px }
+    [data-device="android"] .lede { margin-top: 10px }
+    [data-device="android"] .notice { margin-top: 14px }
+    [data-device="android"] .choices { margin-top: 18px; gap: 10px }
+    .quiet { margin-top: 6px }
+  }
+  @media (max-width: 479px) and (max-height: 499px) { /* half a screen, or a page made larger */
+    [data-device="android"] .mark { width: 128px; height: 128px; top: -28px; right: -28px }
+    [data-device="android"] .hero h1 { margin-top: 48px }
+  }
+  @media (min-width: 480px) and (max-width: 639px) { .choice b { font-size: 18px } }
+  @media (min-width: 600px) and (max-width: 999px) { .choices { grid-template-columns: 1fr 1fr; max-width: 720px } }
+
+  @media (min-width: 480px) and (max-height: 420px) { /* a phone held sideways; :root = stronger than the rules for Android above */
+    :root .mark { width: 112px; height: 112px; top: -24px; right: -24px }
+    :root .hero .wrap { padding-top: 14px }
+    :root .hero h1 { margin-top: 8px; max-width: calc(100vw - 145px); font-size: clamp(24px, 4.6vw, 30px) }
+    :root .hero h1 br { display: none }
+    :root .lede, :root .notice { margin-top: 8px; max-width: none }
+    .actions, :root .choices { margin-top: 16px }
+    .choices { grid-template-columns: 1fr 1fr; max-width: 720px }
+    .quiet { margin-top: 6px }
+  }
+  @media (min-width: 480px) and (max-width: 599px) and (max-height: 420px) {
+    .choice b { font-size: 16px }
+    .sign { width: 24px; height: 24px; margin-right: 10px }
+  }
+  @media (min-width: 820px) {
+    main.wrap { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 72px; align-items: start }
+  }
+  @media (min-width: 1000px) {
+    .hero .wrap { padding-top: 32px; padding-bottom: 60px }
+    .hero h1 { margin-top: 84px; max-width: 590px; font-size: 60px }
+    .lede { max-width: min(28em, 520px); font-size: 19px }
+    .notice { max-width: min(28em, 470px) }
+    .mark { width: 640px; height: 640px; top: -70px; right: max(-150px, calc(50vw - 660px)) }
+    main.wrap { padding-top: 60px; padding-bottom: 80px }
+  }
+
+  /* One moment on load: the yellow line is whole, then the white one cuts it in two. */
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth }
+    .mark .whole { stroke-dasharray: 57 60; animation: cut .45s cubic-bezier(.6, 0, .2, 1) .15s backwards }
+    .mark .up { animation: part-up .4s cubic-bezier(.2, .9, .3, 1.2) .42s backwards }
+    .mark .down { animation: part-down .4s cubic-bezier(.2, .9, .3, 1.2) .42s backwards }
+    @keyframes cut { from { stroke-dashoffset: 58; opacity: 0 } 1% { opacity: 1 } }
+    @keyframes part-up { from { transform: translate(-6px, 6px) } }
+    @keyframes part-down { from { transform: translate(6px, -6px) } }
+  }
+</style>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var plainTitle = document.title;
+  var code = null;
+
+  // The code is behind the #, which browsers keep to themselves: GitHub never gets it. Up to PlanX 1.5.1 links had "join/" in
+  // front of it. Only a link in exactly these shapes counts. Nothing else from the address ever reaches the page.
+  function codeFrom(hash) {
+    var m = /^#(?:\/?join\/)?([a-z0-9]{6,10})$/i.exec(hash);
+    return m ? m[1].toUpperCase() : null;
+  }
+
+  function deviceFrom(nav) {
+    var ua = nav.userAgent || '';
+    var touch = nav.maxTouchPoints > 1;
+    // iPads call themselves Macs, and Android tablets with "desktop site" on call themselves Linux.
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch)) return 'ios';
+    if (/Android/.test(ua) || (/Linux/.test(ua) && touch)) return 'android';
+    return 'computer';
+  }
+
+  // The small browser inside Instagram, Telegram and others: it keeps what a website saves apart, and not for long.
+  // (On an iPhone every real browser has "Safari/" in its name. Vivo's and Oppo's own browsers say "wv" as well.)
+  function insideApp(nav, device) {
+    var ua = nav.userAgent || '';
+    if (device === 'ios') return nav.standalone !== true && !/Safari\//.test(ua);
+    return device === 'android' && /; wv\)|\b(FBAN|FBAV|FB_IAB|Instagram|Snapchat|LinkedInApp|Line\/|MicroMessenger)/.test(ua) && !/Browser\//.test(ua);
+  }
+
+  function groupLink(c) { return 'https://planx-app.github.io/join/#' + c; }
+
+  // The same PlanX in the browser. It is on this site, so both pages share what the browser keeps for it.
+  function webApp(c) { return '/#/join/' + c; }
+
+  // Chrome opens the app with this. Without the fallback it would send people who don't have
+  // PlanX to a Play Store page that doesn't exist, so they come back here instead.
+  function appLink(c) {
+    var back = 'https://planx-app.github.io/join/?app=missing#' + c;
+    return 'intent://app/join/' + c + '#Intent;scheme=planx;package=com.masud.planx;S.browser_fallback_url=' +
+      encodeURIComponent(back) + ';end';
+  }
+
+  function readLink() {
+    code = codeFrom(location.hash);
+    root.setAttribute('data-link', code ? 'invite' : location.hash.length > 1 ? 'broken' : 'none');
+    document.title = code ? 'Join a group on PlanX' : plainTitle;
+  }
+
+  // PlanX says so (boot.js).
+  function signedIn() {
+    try { return localStorage.getItem('planx.signedIn') === '1'; } catch (e) { return false; } // website data is blocked
+  }
+
+  // Where to go without stopping here, or ''. Whoever is signed in to PlanX in this browser needs no page in between. Neither
+  // does somebody who put this page on the iPhone's Home Screen instead of PlanX: that opens PlanX, first with the invite.
+  // Only when the page was just opened. Somebody who comes back to it, or loads it again, would never get past it.
+  function straightTo(cameBack) {
+    try {
+      if (history.state && history.state.seen) cameBack = true;
+      else history.replaceState({ seen: true }, '');
+    } catch (e) { cameBack = true; }
+    if (cameBack) return '';
+    if (navigator.standalone === true) return code && !signedIn() ? webApp(code) : '/';
+    return code && signedIn() ? webApp(code) : '';
+  }
+
+  // PlanX takes the place of this page, so Back leads to where the link was. Not before "Opening PlanX…" is on screen:
+  // from then on Safari draws nothing until PlanX answers.
+  function goStraight(to) {
+    var gone = false;
+    function go() {
+      if (gone) return;
+      gone = true;
+      setTimeout(function () { root.setAttribute('data-going', 'no'); }, 6000); // no answer: here is the page again
+      location.replace(to);
+    }
+    root.setAttribute('data-going', 'yes');
+    setTimeout(go, 250); // a tab in the background draws nothing
+    requestAnimationFrame(function () { setTimeout(go, 0); });
+  }
+
+  function each(what, on) {
+    var found = document.querySelectorAll(what);
+    for (var i = 0; i < found.length; i++) on(found[i]);
+  }
+
+  function fill() {
+    each('.join', function (a) { a.setAttribute('href', code ? webApp(code) : '/'); });
+    document.getElementById('code').textContent = code || '';
+    if (code) document.getElementById('open').setAttribute('href', appLink(code));
+    else document.getElementById('open').removeAttribute('href');
+  }
+
+  // Copies at once, while the tap still counts and before a download starts. The newer way only answers later.
+  function copy(text, then) {
+    var box = document.createElement('textarea'), focused = document.activeElement, ok = false;
+    box.value = text;
+    box.readOnly = true; // no keyboard
+    box.className = 'spoken copying';
+    document.body.appendChild(box);
+    box.select();
+    box.setSelectionRange(0, text.length);
+    try { ok = document.execCommand('copy'); } catch (e) { /* the newer way */ }
+    document.body.removeChild(box);
+    if (focused && focused !== document.body) focused.focus({ preventScroll: true });
+    if (ok) return then(true);
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return then(false);
+    navigator.clipboard.writeText(text).then(function () { then(true); }, function () { then(false); });
+  }
+
+  function copyButton(id, text, done, sorry) {
+    var button = document.getElementById(id), said = document.getElementById(id + '-said');
+    var label = button.textContent, timer;
+    button.addEventListener('click', function () {
+      copy(text(), function (ok) {
+        said.className = ok ? 'said spoken' : 'said small';
+        said.textContent = ok ? done : sorry;
+        clearTimeout(timer);
+        if (!ok) return;
+        button.textContent = 'Copied';
+        timer = setTimeout(function () { button.textContent = label; said.textContent = ''; }, 2500);
+      });
+    });
+  }
+
+  // A tap here is the yes to joining: whoever signs in after it is in the group, and PlanX doesn't ask again. It goes beside the
+  // address and not in it, because an address can be written by anybody, and no other website may put people into a group of
+  // strangers. For the same reason PlanX does ask those who are signed in already, and those who see this page inside another one.
+  function sayYes(e) {
+    if (!code || signedIn() || window.top !== window.self) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // opens beside this page
+    try { sessionStorage.setItem('planx.join', code + '|' + Date.now()); } catch (x) { /* website data is blocked: PlanX asks */ }
+  }
+
+  // The app's download was tapped: its card turns into the next steps. This entry of the history remembers it, because phones
+  // with little memory load the page again after the install.
+  function showSteps(copied) {
+    root.setAttribute('data-got', copied);
+    try { history.replaceState({ seen: true, got: copied }, ''); } catch (e) { /* only for now */ }
+  }
+
+  function recallSteps() {
+    var copied = device === 'android' && history.state && history.state.got;
+    if (copied) root.setAttribute('data-got', copied); else root.removeAttribute('data-got');
+  }
+
+  function start() {
+    fill();
+    copyButton('copy', function () { return code; }, 'Code copied', 'Press and hold the code to copy it.');
+    copyButton('copy-link', function () { return groupLink(code); }, 'Link copied', 'Your browser didn’t allow that. Enter the code below in PlanX instead.');
+    copyButton('copy-inapp', function () { return code ? groupLink(code) : 'https://planx-app.github.io/join/'; }, 'Link copied', 'That didn’t work here. Open the link from the chat again, in your normal browser.');
+    each('.join', function (a) { a.addEventListener('click', sayYes); });
+    each('.apk', function (a) {
+      a.addEventListener('click', function () {
+        if (device !== 'android') return;
+        var title = document.getElementById('next');
+        showSteps('yes');
+        title.focus({ preventScroll: true });
+        title.parentNode.scrollIntoView({ block: 'nearest' });
+        if (code) copy(groupLink(code), function (ok) { if (!ok) showSteps('no'); }); // PlanX looks for it at its very first start (CopiedLink.kt)
+      });
+    });
+  }
+
+  var device = deviceFrom(navigator);
+  root.setAttribute('data-device', device);
+  if (insideApp(navigator, device)) root.setAttribute('data-inapp', '');
+  if (Math.min(screen.width, screen.height) >= 600) root.setAttribute('data-pad', ''); // an iPhone can call itself a Mac as well
+  readLink();
+  if (code && location.search === '?app=missing') {
+    if (device === 'android') root.setAttribute('data-missing', ''); // nowhere else is "Open in PlanX" offered
+    history.replaceState({ seen: true }, '', location.pathname + '#' + code);
+  }
+  recallSteps();
+  var straight = straightTo(!!(window.performance && performance.navigation && performance.navigation.type === 2));
+  if (straight) root.setAttribute('data-going', 'yes');
+  document.addEventListener('DOMContentLoaded', function () {
+    if (straight) goStraight(straight);
+    start();
+  });
+  window.addEventListener('hashchange', function () {
+    root.removeAttribute('data-missing');
+    recallSteps();
+    readLink();
+    fill();
+    var to = straightTo(false);
+    if (to) goStraight(to);
+  });
+})();
+</script>
+</head>
+
+<body>
+<header class="hero">
+  <svg class="mark" viewBox="23.5 23.5 53 53" aria-hidden="true" focusable="false">
+    <path class="half up" d="M70 30 56 44"/>
+    <path class="half down" d="M44 56 30 70"/>
+    <path class="whole" d="M30 30 70 70"/>
+  </svg>
+  <div class="wrap">
+    <p class="name">PlanX</p>
+
+    <h1 class="if-going">Opening PlanX…</h1>
+    <h1 class="if-invite">A friend invited you to a PlanX group</h1>
+    <h1 class="if-no-invite">Split trips. <br>Not friendships.</h1>
+    <p class="lede if-invite">PlanX keeps track of who paid and who owes whom. It’s free.</p>
+    <p class="lede if-no-invite">PlanX keeps track of who paid on a trip, at home or at dinner, and who owes whom. It’s free.</p>
+
+    <p class="notice if-broken">That group link looks cut off. Ask your friend to send it again.</p>
+    <p class="notice if-invite if-missing">PlanX didn’t open. Get the latest app, or continue in the browser.</p>
+    <noscript><p class="notice">Did a friend send you a group link? Turn on JavaScript and open it again to join in the browser. Or install PlanX on your Android phone, then tap the link again.</p></noscript>
+
+    <div class="choices if-android">
+      <a class="choice app apk not-got" aria-labelledby="app-name" aria-describedby="app-line" href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX.apk">
+        <svg class="sign" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5V15M7 10.5l5 5 5-5M4.5 20.5h15"/></svg>
+        <span>
+          <b id="app-name">Download the app</b>
+          <span id="app-line"><span class="if-invite">Install PlanX, then join the group in the app.</span><span class="if-no-invite">Install PlanX and get reminders too.</span></span>
+        </span>
+      </a>
+      <div class="next if-got">
+        <h2 id="next" tabindex="-1">Now install PlanX</h2>
+        <ol>
+          <li>When the download is done, open the file and tap <b>Install</b>. Allow it if Android asks. Nothing downloaded? <a class="apk" href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX.apk">Try again</a>.</li>
+          <li>Open PlanX and sign in with your email.</li>
+          <li class="if-invite if-copied">We copied the group link, so PlanX finds your group. Tap <b>Join group</b>.</li>
+          <li class="if-invite if-not-copied">Go back to your chat and tap the group link again. PlanX opens it now.</li>
+        </ol>
+        <p class="if-invite if-copied">No group there? Tap the link in your chat again.</p>
+      </div>
+      <p class="small lines if-got"><span>Not compatible? Get the <a class="apk" href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX-older-phones.apk">version for older phones</a>.</span></p>
+      <a class="choice web join" aria-labelledby="web-name" aria-describedby="web-line" href="/">
+        <svg class="sign" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.9"/><path d="M3.5 12h17M12 3.1c4.6 4.9 4.6 12.9 0 17.8M12 3.1c-4.6 4.9-4.6 12.9 0 17.8"/></svg>
+        <span>
+          <b id="web-name">Continue in the browser</b>
+          <span id="web-line"><span class="if-invite">Nothing to install. Sign in and you’re in the group.</span><span class="if-no-invite">Nothing to install. Just sign in with your email.</span></span>
+        </span>
+      </a>
+    </div>
+    <div class="actions if-js">
+      <a class="btn first join if-invite not-android" href="/">Join the group</a>
+      <a class="btn first join if-no-invite not-android" href="/">Use PlanX in your browser</a>
+      <p class="small if-invite not-android">Nothing to install. Sign in with your email and you’re in the group.</p>
+      <p class="small if-no-invite not-android">Right here, with nothing to install.</p>
+      <a class="quiet if-invite if-android" id="open">Already have the app? <b>Open in PlanX</b></a>
+
+      <div class="also if-inapp">
+        <p class="small"><b>You’re inside another app.</b> Your normal browser works better and keeps you signed in longer. Choose “Open in browser” in the menu here, or copy the link and paste it there.</p>
+        <button class="btn second" id="copy-inapp" type="button">Copy the link</button>
+        <p class="said spoken" id="copy-inapp-said" role="status"></p>
+      </div>
+      <p class="small if-invite if-computer">There’s an Android app too. Open this link on your Android phone to get it.</p>
+      <p class="small if-no-invite if-ios">Got an Android phone too? <a href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX.apk">Get PlanX for Android</a></p>
+      <div class="also if-invite if-ios not-inapp">
+        <p class="small"><b>Is PlanX on your Home Screen?</b> Links open in the browser, not there. Copy this one and paste it in PlanX, under Join a group.</p>
+        <button class="btn second" id="copy-link" type="button">Copy the link</button>
+        <p class="said spoken" id="copy-link-said" role="status"></p>
+      </div>
+      <div class="also if-no-invite if-computer">
+        <p class="small"><b>There’s an Android app too.</b> With it, reminders arrive even when PlanX is closed.</p>
+        <a class="btn second" href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX.apk">Get PlanX for Android</a>
+        <p class="small">Needs Android 7 or newer. Not compatible? Get the <a href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX-older-phones.apk">version for older phones</a>.</p>
+      </div>
+    </div>
+
+    <div class="actions no-js">
+      <a class="btn first" href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX.apk">Get PlanX for Android</a>
+      <a class="btn second" href="/">Use PlanX in your browser</a>
+      <p class="small">Free. The app needs Android 7 or newer. Not compatible? Get the <a href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX-older-phones.apk">version for older phones</a>.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="column">
+  <section aria-labelledby="steps-title">
+    <h2 id="steps-title"><span class="if-invite">How to join</span><span class="if-no-invite">How to start</span></h2>
+    <ol class="steps">
+      <li class="if-android">
+        <h3>Choose the app or the browser</h3>
+        <p>Both show the same groups. You can use both, with the same email.</p>
+      </li>
+      <li>
+        <h3>Sign in with your email</h3>
+        <p>You get a 6-digit code by email. There’s no password to remember. New here? It’s the same, just add your name.</p>
+      </li>
+      <li>
+        <h3 class="if-invite">You’re in the group</h3>
+        <p class="if-invite not-android">PlanX adds you and opens the group. Nothing more to tap.</p>
+        <p class="if-invite if-android">In the browser, the group opens by itself. The app asks once: tap “Join group”.</p>
+        <h3 class="if-no-invite">Join or start a group</h3>
+        <p class="if-no-invite">Open the group link a friend sent you. Or start your own group.</p>
+      </li>
+      <li class="if-ios">
+        <h3>Put PlanX on your Home Screen <span class="optional">(optional)</span></h3>
+        <p>There it opens like an app and keeps you signed in. Do this in PlanX, not on this page:</p>
+        <ul class="how">
+          <li class="if-iphone">Tap <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M8 10H5.5v11h13V10H16"/></svg> <b>Share</b>. Not there? Tap <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="spoken">the menu button</span> or <b aria-hidden="true">•••</b><span class="spoken">the More button</span> by the address first.</li>
+          <li class="if-ipad">Tap <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M8 10H5.5v11h13V10H16"/></svg> <b>Share</b> at the top.</li>
+          <li>Choose <b>Add to Home Screen</b>. Not there? Scroll down, or tap <b>View More</b>.</li>
+          <li>Tap <b>Add</b> at the top right. Then open PlanX from your Home Screen and sign in there once.</li>
+        </ul>
+        <p>Or just keep the tab.</p>
+      </li>
+      <li class="if-computer">
+        <h3>Install it on this computer <span class="optional">(optional)</span></h3>
+        <p>With PlanX open in Chrome or Edge, click the install button at the right end of the address bar. In Safari on a Mac, choose File, then Add to Dock. Or just keep the tab.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="app-help" aria-labelledby="app-title">
+    <h2 id="app-title">Installing the Android app</h2>
+    <p class="muted">PlanX isn’t on the Play Store, so Android asks you to allow the install. The app is about 50 MB and needs Android 7 or newer. Not compatible? Get the <a class="apk" href="https://github.com/planx-app/planx-app.github.io/releases/latest/download/PlanX-older-phones.apk">version for older phones</a>.</p>
+    <details>
+      <summary>What will Android ask?</summary>
+      <p>First, your browser may warn you about the file, as with every app from outside the Play Store. Choose to download it anyway.</p>
+      <p>Then Android asks whether your browser may install apps. Turn on “Allow from this source”, go back and tap Install. The wording differs a little between phones.</p>
+      <p>Play Protect may also say it doesn’t know this app and offer to scan it. That’s normal for an app outside the Play Store, and the scan is a good idea.</p>
+      <p>Only install PlanX if you know the person who sent you the link.</p>
+    </details>
+  </section>
+  </div>
+
+  <section class="if-invite" aria-labelledby="code-title">
+    <h2 id="code-title">Your group code</h2>
+    <div class="code-row">
+      <span class="code" id="code" translate="no"></span>
+      <button class="btn copy" id="copy" type="button">Copy</button>
+    </div>
+    <p class="said spoken" id="copy-said" role="status"></p>
+    <p class="muted code-help if-ios">In PlanX on your Home Screen, tap Join a group and enter this code.</p>
+    <p class="muted code-help if-computer">Is PlanX open somewhere else? Choose Join a group there and enter this code.</p>
+    <p class="muted code-help if-android">In the PlanX app, tap Join a group and enter this code.</p>
+  </section>
+
+  <section class="if-no-invite" aria-labelledby="what-title">
+    <h2 id="what-title">What PlanX does</h2>
+    <ul class="facts">
+      <li>
+        <h3>Splits any bill</h3>
+        <p>Equally, by amount, by percent or item by item.</p>
+      </li>
+      <li>
+        <h3>Shows who owes whom</h3>
+        <p>And settles a whole trip in as few payments as it can.</p>
+      </li>
+      <li>
+        <h3>Works offline</h3>
+        <p>Add expenses anywhere. They reach your friends once you’re back online.</p>
+      </li>
+      <li>
+        <h3>Works on every phone and laptop</h3>
+        <p>In the browser on any phone, tablet or computer, and as an app on Android. Sign in with the same email and your groups are there.</p>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
