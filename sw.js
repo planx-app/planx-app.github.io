@@ -7,7 +7,7 @@
  * Kept: PlanX's own files, and the fallback fonts (emoji, Hindi…) from fonts.gstatic.com. Never anything of Supabase. */
 'use strict';
 
-const VERSION = '63c976d7ec29';
+const VERSION = '33f8f5e4b32c';
 /** path → [SHA-256, 1 = only kept once it was used] */
 const FILES = {
   "assets/AssetManifest.bin": ["d27a7269588b6bfdda4072283586d2eadd6688fee615038a4a8ce8e9a731cf14"],
@@ -132,17 +132,17 @@ const FILES = {
   "assets/assets/fonts/PlusJakartaSans-700.ttf": ["32971ad7976930539a11c79ce91ce84092df7f25c5be716b594601842f10a7ae"],
   "assets/assets/fonts/PlusJakartaSans-800.ttf": ["d9e0ddb4a15a0054ad84b4ded3b4b9f354a0b7df426e21a1363d6933728da9d5"],
   "assets/fonts/MaterialIcons-Regular.otf": ["8d604a97d3293f18831d6476bd876b681b8faf7f7c7f6e99b158bbd0acd418b6"],
-  "assets/packages/phosphor_flutter/lib/fonts/Phosphor-Bold.ttf": ["e0aafdda2686d53c035b10b7c6ec7182edaa5169ddbc3c0993154379dd2a191b"],
+  "assets/packages/phosphor_flutter/lib/fonts/Phosphor-Bold.ttf": ["ccdc51c24ae260c0a46b55e0d8bbec646aa4d99dff3262bb72bb52eab34a7997"],
   "assets/packages/phosphor_flutter/lib/fonts/Phosphor-Fill.ttf": ["4002ed6ae66a9153160e97eea17eb9b716efc2ef6bf24ac15bba58be6d0c4209"],
   "assets/packages/phosphor_flutter/lib/fonts/Phosphor.ttf": ["862cd55c806a2915fdd3864b57ea2db86742ef007097269b75c6eff2bdb04071"],
   "assets/shaders/ink_sparkle.frag": ["e01b61b394cf66a641bea87e3b4fe3787d372f636c8bc8a2a67438cdc29da6f6"],
-  "boot.js": ["9673c72fbb33a5248cd530ddf9557ddbbf2f845344be11fb0f0d82ce8f71b0ab"],
+  "boot.js": ["8e1d09df4ce116cb242695d4da4f967a8ff6ddcd76675c121ed60a71a91af106"],
   "canvaskit/canvaskit.js": ["e77cddc61bf65c75dd24d502eaf2f8b300987428b2a348bb33996e0d378673d9"],
   "canvaskit/canvaskit.wasm": ["d2a530cf04824a3f87ea062fae308637fe273ff566e012f7ff68079c3658da41"],
   "canvaskit/chromium/canvaskit.js": ["3fec99215ffea8c0e9ac6110ce627b94ebf7fa3c1e086aa597dcc7e4f613afa7"],
   "canvaskit/chromium/canvaskit.wasm": ["b2dc8cdad4d35fa4f2c3f93d92c36508f760bd5a64e7e3f23dd62fec0fdb9653"],
   "favicon.png": ["045890277c5f7460691b18df858a1ffa48d03c4b62206db7d953931e7df2c3fe"],
-  "flutter_bootstrap.js": ["689d5f8dd441445e30d02c02c9b66f511905fcdb5a2e8b6d73990ffc9497d8c1"],
+  "flutter_bootstrap.js": ["66e1b2a83f2f3f6c766b6edf625c029182f978ad64d152bb28a27e38abcd2751"],
   "fonts/LICENSE-OFL.txt": ["a00337650af576acfc1a09885e866036f5f04ff749914a3bee558cb3c3ee82fc", 1],
   "fonts/README.txt": ["850f51d18822c6b6b2acda47c313b1076725cece5ade0a60fb6a7f2f27853866", 1],
   "fonts/notocoloremoji/v32/Yq6P-KqIXTD0t4D9z1ESnKM3-HpFabsE4tq3luCC7p-aXxcn.0.woff2": ["928e12b560823ba9fe0de01abbdbf35c40fb4c4f27700d4b27b884240df84e1a"],
@@ -171,8 +171,8 @@ const FILES = {
   "icons/Icon-maskable-192.png": ["2e7d61b0cdf09548479da7b09008fd51c3dc40f073f446f80dee1382a470f38f"],
   "icons/Icon-maskable-512.png": ["38da4a2313c9f10eb85b3a487e80876dfd59d0f3cda8b4a9615a54a418081e78"],
   "icons/apple-touch-icon.png": ["33fc456f93827c67ea93a5db17b4b61da1c90cd45e8ba46e9f1fde4001c8f2ab"],
-  "index.html": ["2e9d42b2f6ec72069e8676f8d6d3c711df3d7fc69de26af13436dbadf72a2f21"],
-  "main.dart.js": ["1c7ce23e7dde60f23ef33285a43ed3e508727c1abb4ddbc9ebc191a49a172749"],
+  "index.html": ["fdf5dafb9748628398a5d814e44d5769fd6018c53882e8ee8a83171165d320ea"],
+  "main.dart.js": ["3ca55d899eb2010eaf82d628ad9d8880145e41ddb8231f06a64682d7e6657d69"],
   "manifest.json": ["071a80486c56ed86bbb223a148be607b1d682ac3c3a6c1d61f4d6277d57a6e7f"],
   "vendor/tesseract/LICENSE-Apache-2.0.txt": ["b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1", 1],
   "vendor/tesseract/LICENSES-libraries.txt": ["9f3dc354fc1d4c369c4e32c96ef7e86e669275fd29a4582238e5da998d0367a2", 1],
@@ -186,7 +186,7 @@ const FILES = {
   "vendor/zxing/README.txt": ["7cde67f54ccd7199a5da6179bec933270789f0df2214814e44b637b928cb720c", 1],
   "vendor/zxing/zxing_reader.js": ["98e44c8063b9aa75b31562f6b64b2cead420842ac3e4f57a791c01cd8f450a7a", 1],
   "vendor/zxing/zxing_reader.wasm": ["2ebda08a93eea3efcd8399cda6b276e6a0b1de4fec60b4d8988a047de4c6d1ba", 1],
-  "version.json": ["093345ba722779e8c736b2f9b1f3741c552d1aa82976f2755086087b2753bdca"],
+  "version.json": ["71fd3d14430d834acf5592728f423f82bd1b1ad41b1a5571fc30394b23e8cf68"],
 };
 
 const CACHE = 'planx-' + VERSION;
